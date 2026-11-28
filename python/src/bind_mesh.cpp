@@ -18,6 +18,7 @@
 #include <directional/writeOBJ.h>
 #include <directional/dual_cycles.h>
 #include <directional/barycentric_subdivision.h>
+#include <unordered_set>
 #include "utils.h"
 
 namespace nb = nanobind;
@@ -44,6 +45,19 @@ Eigen::VectorXi per_element(const int size, const Accessor& accessor)
     return values;
 }
 
+//set_mesh() builds a half-edge structure, which needs every directed edge at most once: it can loop forever otherwise.
+inline void require_oriented_manifold(const Eigen::MatrixXi& F, const Eigen::Index numV)
+{
+    std::unordered_set<long long> halfedges;
+    for (int i=0;i<F.rows();i++)
+        for (int j=0;j<3;j++){
+            const int from = F(i, j), to = F(i, (j+1)%3);
+            require(from!=to, "F contains a face with a repeated vertex");
+            require(halfedges.insert((long long)from*numV+to).second,
+                    "F is not an oriented manifold mesh: an edge has more than two faces, or two faces of opposite orientation");
+        }
+}
+
 /***
  Binds TriMesh, the mesh readers and writers, and the mesh utilities (dual_cycles, barycentric_subdivision).
  The mesh arrays are read-only NumPy views, and the half-edge accessors are exposed as arrays over all elements.
@@ -55,6 +69,7 @@ void bind_mesh(nb::module_& m)
     .def("__init__", [](TriMesh* mesh, const Eigen::MatrixXd& V, const Eigen::MatrixXi& F){
         require(V.cols()==3 && F.cols()==3 && F.rows()>0, "V must be #V by 3 and F a non-empty #F by 3");
         require(F.minCoeff()>=0 && F.maxCoeff()<V.rows(), "F contains out-of-range vertex indices");
+        require_oriented_manifold(F, V.rows());
         new (mesh) TriMesh();
         mesh->set_mesh(V, F);
     }, "V"_a, "F"_a)

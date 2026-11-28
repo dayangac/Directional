@@ -67,10 +67,26 @@ def test_arrays_survive_changes_to_their_object(sphere):
     np.testing.assert_array_equal(constSpaces, 0)
 
 
+#set_mesh() needs an oriented manifold mesh, and can loop forever otherwise
+def flip_face(F, numV):
+    F = F.copy()
+    F[0] = F[0, ::-1]
+    return F
+
+
+def repeat_vertex(F, numV):
+    F = F.copy()
+    F[0, 1] = F[0, 0]
+    return F
+
+
 @pytest.mark.parametrize("badFaces", [
     lambda F, numV: F[:, :2],
     lambda F, numV: F+numV,
     lambda F, numV: F-1,
+    lambda F, numV: np.vstack([F, F[:1]]),
+    flip_face,
+    repeat_vertex,
 ])
 def test_mesh_rejects_bad_faces(sphere, badFaces):
     with pytest.raises(ValueError):
