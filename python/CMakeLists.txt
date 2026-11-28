@@ -9,7 +9,8 @@ find_package(nanobind CONFIG REQUIRED)
 
 set(DIRECTIONAL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
 
-nanobind_add_module(_directional
+#NOMINSIZE: nanobind adds -Os otherwise, which slows the solvers by up to 25%
+nanobind_add_module(_directional NOMINSIZE
     src/module.cpp
     src/bind_mesh.cpp
     src/bind_tangent_bundle.cpp
