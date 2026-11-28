@@ -306,3 +306,11 @@ def test_isolines_are_the_first_branch(whole):
     np.testing.assert_array_equal(isoE, branchedE)
     with pytest.raises(ValueError):
         dr.isolines(mesh.V, mesh.F, f[:-1])
+
+
+def test_isolines_reject_empty_meshes():
+    V, F = np.empty((0, 3)), np.empty((0, 3), dtype=int)
+    with pytest.raises(ValueError):
+        dr.isolines(V, F, np.empty(0))
+    with pytest.raises(ValueError):
+        dr.branched_isolines(V, F, np.empty((0, 2)))

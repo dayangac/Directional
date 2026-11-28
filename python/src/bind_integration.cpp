@@ -132,7 +132,7 @@ void bind_integration(nb::module_& m)
     //Returns (isoV, isoE, isoOrigE, isoN) at the integer values of z. The C++ number of isolines is left out, since
     //the integer values are always used.
     m.def("isolines", [](const Eigen::MatrixXd& V, const Eigen::MatrixXi& F, const Eigen::VectorXd& z){
-        require(V.cols()==3 && F.cols()==3, "V and F must be #V by 3 and #F by 3");
+        require(V.cols()==3 && F.cols()==3 && F.rows()>0, "V must be #V by 3 and F a non-empty #F by 3");
         require(z.size()==V.rows(), "z must have a value per vertex");
         require(F.size()==0 || (F.minCoeff()>=0 && F.maxCoeff()<V.rows()), "F contains out-of-range vertex indices");
         Eigen::MatrixXd isoV, isoN;
@@ -143,7 +143,8 @@ void bind_integration(nb::module_& m)
 
     //Returns (isoV, isoE, isoOrigE, isoN, funcNum).
     m.def("branched_isolines", [](const Eigen::MatrixXd& V, const Eigen::MatrixXi& F, const Eigen::MatrixXd& NFunction){
-        require(V.cols()==3 && F.cols()==3, "V and F must be #V by 3 and #F by 3");
+        require(V.cols()==3 && F.cols()==3 && F.rows()>0, "V must be #V by 3 and F a non-empty #F by 3");
+        require(F.minCoeff()>=0 && F.maxCoeff()<V.rows(), "F contains out-of-range vertex indices");
         require(NFunction.rows()==V.rows() && NFunction.cols()>0, "NFunction must have a row per vertex");
         Eigen::MatrixXd isoV, isoN;
         Eigen::MatrixXi isoE, isoOrigE;
