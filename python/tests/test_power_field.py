@@ -42,9 +42,29 @@ def test_mesh_from_arrays_matches_file(sphere):
 
 def test_array_properties_are_read_only(sphere):
     rawField = dr.power_to_raw(dr.power_field(dr.PCFaceTangentBundle(sphere), *NO_CONSTRAINTS, N), N)
-    for array in (sphere.V, sphere.F, dr.PCFaceTangentBundle(sphere).sources, rawField.extField):
+    pvData = dr.PolyVectorData(dr.PCFaceTangentBundle(sphere), N)
+    pvData.constSpaces = np.array([0])
+    for array in (sphere.V, sphere.F, dr.PCFaceTangentBundle(sphere).sources, rawField.extField, pvData.constSpaces):
         with pytest.raises(ValueError):
             array[0] = 0
+
+
+#Arrays of objects that later calls change must not point into the C++ data, which these calls can reallocate.
+def test_arrays_survive_changes_to_their_object(sphere):
+    tb = dr.PCFaceTangentBundle(sphere)
+    rawField = dr.power_to_raw(dr.power_field(tb, *NO_CONSTRAINTS, N), N)
+    numCycles = len(tb.local2Cycle)
+    rawField.set_singularities(np.arange(1000)%numCycles, np.ones(1000, dtype=int))
+    singIndices = rawField.singIndices
+    rawField.set_singularities(np.arange(5000)%numCycles, np.full(5000, 7))
+    pvData = dr.PolyVectorData(tb, N)
+    pvData.constSpaces = np.zeros(100000, dtype=int)
+    constSpaces = pvData.constSpaces
+    pvData.constSpaces = np.zeros(3, dtype=int)
+    #reuses the freed memory
+    others = [np.full(5000, 123, dtype=np.int32) for _ in range(50)]+[np.full(100000, 123, dtype=np.int32) for _ in range(20)]
+    np.testing.assert_array_equal(singIndices, 1)
+    np.testing.assert_array_equal(constSpaces, 0)
 
 
 @pytest.mark.parametrize("badFaces", [

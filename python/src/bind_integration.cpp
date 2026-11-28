@@ -45,22 +45,22 @@ void bind_integration(nb::module_& m)
     }, "N"_a)
     .def_ro("N", &IntegrationData::N)
     .def_ro("n", &IntegrationData::n)
-    .def_prop_ro("linRed", view(&IntegrationData::linRed), nb::rv_policy::reference_internal)
-    .def_prop_ro("periodMat", view(&IntegrationData::periodMat), nb::rv_policy::reference_internal)
-    .def_prop_ro("face2cut", view(&IntegrationData::face2cut), nb::rv_policy::reference_internal)
-    .def_prop_ro("constrainedVertices", view(&IntegrationData::constrainedVertices), nb::rv_policy::reference_internal)
-    .def_prop_ro("integerVars", view(&IntegrationData::integerVars), nb::rv_policy::reference_internal)
-    .def_prop_ro("singularIndices", view(&IntegrationData::singularIndices), nb::rv_policy::reference_internal)
-    .def_prop_ro("nVertexFunction", view(&IntegrationData::nVertexFunction), nb::rv_policy::reference_internal)
+    .def_prop_ro("linRed", read_only_copy(&IntegrationData::linRed), nb::rv_policy::automatic)
+    .def_prop_ro("periodMat", read_only_copy(&IntegrationData::periodMat), nb::rv_policy::automatic)
+    .def_prop_ro("face2cut", read_only_copy(&IntegrationData::face2cut), nb::rv_policy::automatic)
+    .def_prop_ro("constrainedVertices", read_only_copy(&IntegrationData::constrainedVertices), nb::rv_policy::automatic)
+    .def_prop_ro("integerVars", read_only_copy(&IntegrationData::integerVars), nb::rv_policy::automatic)
+    .def_prop_ro("singularIndices", read_only_copy(&IntegrationData::singularIndices), nb::rv_policy::automatic)
+    .def_prop_ro("nVertexFunction", read_only_copy(&IntegrationData::nVertexFunction), nb::rv_policy::automatic)
     //the translation that setup_integration() fixes (the first singularity, or vertex 0), which can be changed before integrate()
-    .def_prop_rw("fixedIndices", view(&IntegrationData::fixedIndices), [](IntegrationData& intData, const Eigen::VectorXi& fixedIndices){
+    .def_prop_rw("fixedIndices", read_only_copy(&IntegrationData::fixedIndices), [](IntegrationData& intData, const Eigen::VectorXi& fixedIndices){
         require(fixedIndices.size()==intData.fixedValues.size(), "fixedIndices must have the length of fixedValues");
         intData.fixedIndices = fixedIndices;
-    }, nb::rv_policy::reference_internal)
-    .def_prop_rw("fixedValues", view(&IntegrationData::fixedValues), [](IntegrationData& intData, const Eigen::VectorXd& fixedValues){
+    }, nb::rv_policy::automatic)
+    .def_prop_rw("fixedValues", read_only_copy(&IntegrationData::fixedValues), [](IntegrationData& intData, const Eigen::VectorXd& fixedValues){
         require(fixedValues.size()==intData.fixedIndices.size(), "fixedValues must have the length of fixedIndices");
         intData.fixedValues = fixedValues;
-    }, nb::rv_policy::reference_internal)
+    }, nb::rv_policy::automatic)
     .def_prop_ro("vertexTrans2CutMat", [](const IntegrationData& intData){ return intData.vertexTrans2CutMat; })
     .def_prop_ro("constraintMat", [](const IntegrationData& intData){ return intData.constraintMat; })
     .def_prop_ro("linRedMat", [](const IntegrationData& intData){ return intData.linRedMat; })

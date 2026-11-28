@@ -9,6 +9,8 @@
 
 #include <stdexcept>
 #include <Eigen/Core>
+#include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 
 //Raises ValueError in Python. Used where the library itself only asserts.
 inline void require(const bool condition, const char* message)
@@ -26,6 +28,27 @@ auto view(Matrix Class::*member)
         const Matrix& a = self.*member;
         return Eigen::Map<const Matrix>(a.data(), a.rows(), a.cols());
     };
+}
+
+//Getter that returns a read-only NumPy copy, for members that later calls can reallocate (a view would then point to freed memory).
+template <typename Class, typename Matrix>
+auto read_only_copy(Matrix Class::*member)
+{
+    using Scalar = typename Matrix::Scalar;
+    return [member](const Class& self){
+        Matrix* copy = new Matrix(self.*member);
+        nanobind::capsule owner(copy, [](void* p) noexcept { delete (Matrix*)p; });
+        if constexpr (Matrix::ColsAtCompileTime==1)
+            return nanobind::ndarray<nanobind::numpy, const Scalar, nanobind::ndim<1>>(copy->data(), {size_t(copy->rows())}, owner);
+        else
+            return nanobind::ndarray<nanobind::numpy, const Scalar, nanobind::ndim<2>, nanobind::f_contig>(copy->data(), {size_t(copy->rows()), size_t(copy->cols())}, owner, {1, copy->rows()});
+    };
+}
+
+template <typename Class, typename Matrix>
+auto member_setter(Matrix Class::*member)
+{
+    return [member](Class& self, const Matrix& value){ self.*member = value; };
 }
 
 #endif

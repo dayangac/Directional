@@ -43,13 +43,13 @@ void bind_streamlines(nb::module_& m)
 {
     nb::class_<StreamlineData>(m, "StreamlineData")
     .def("__init__", [](StreamlineData* data){ new (data) StreamlineData(); })
-    .def_prop_ro("sampleFaces", view(&StreamlineData::sampleFaces), nb::rv_policy::reference_internal)
-    .def_prop_ro("samplePoints", view(&StreamlineData::samplePoints), nb::rv_policy::reference_internal);
+    .def_prop_ro("sampleFaces", read_only_copy(&StreamlineData::sampleFaces), nb::rv_policy::automatic)
+    .def_prop_ro("samplePoints", read_only_copy(&StreamlineData::samplePoints), nb::rv_policy::automatic);
 
     nb::class_<StreamlineState>(m, "StreamlineState")
     .def("__init__", [](StreamlineState* state){ new (state) StreamlineState(); })
     .def_ro("currTime", &StreamlineState::currTime)
-    .def_prop_ro("segmentAlive", view(&StreamlineState::segmentAlive), nb::rv_policy::reference_internal)
+    .def_prop_ro("segmentAlive", read_only_copy(&StreamlineState::segmentAlive), nb::rv_policy::automatic)
     .def_prop_ro("segStart", [](const StreamlineState& state){ return stack_rows(state.segStart); })
     .def_prop_ro("segEnd", [](const StreamlineState& state){ return stack_rows(state.segEnd); })
     .def_prop_ro("segNormal", [](const StreamlineState& state){ return stack_rows(state.segNormal); })
