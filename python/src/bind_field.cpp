@@ -51,12 +51,12 @@ void bind_field(nb::module_& m)
     .def_prop_ro("tb", [](const CartesianField& field){ return field.tb; }, nb::rv_policy::reference)
     .def_ro("N", &CartesianField::N)
     .def_ro("fieldType", &CartesianField::fieldType)
-    .def_prop_ro("intField", view(&CartesianField::intField), nb::rv_policy::reference_internal)
-    .def_prop_ro("extField", view(&CartesianField::extField), nb::rv_policy::reference_internal)
-    .def_prop_ro("matching", view(&CartesianField::matching), nb::rv_policy::reference_internal)
-    .def_prop_ro("effort", view(&CartesianField::effort), nb::rv_policy::reference_internal)
-    .def_prop_ro("singLocalCycles", view(&CartesianField::singLocalCycles), nb::rv_policy::reference_internal)
-    .def_prop_ro("singIndices", view(&CartesianField::singIndices), nb::rv_policy::reference_internal)
+    .def_prop_ro("intField", read_only_copy(&CartesianField::intField), nb::rv_policy::automatic)
+    .def_prop_ro("extField", read_only_copy(&CartesianField::extField), nb::rv_policy::automatic)
+    .def_prop_ro("matching", read_only_copy(&CartesianField::matching), nb::rv_policy::automatic)
+    .def_prop_ro("effort", read_only_copy(&CartesianField::effort), nb::rv_policy::automatic)
+    .def_prop_ro("singLocalCycles", read_only_copy(&CartesianField::singLocalCycles), nb::rv_policy::automatic)
+    .def_prop_ro("singIndices", read_only_copy(&CartesianField::singIndices), nb::rv_policy::automatic)
     .def("set_intrinsic_field", [](CartesianField& field, const Eigen::MatrixXd& intField){
         require(intField.rows()==field.tb->numSpaces && intField.cols()==2*vectors_per_space(field),
                 "intField must be #spaces by 2N (#spaces by 2 for power fields)");
