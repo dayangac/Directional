@@ -135,3 +135,52 @@ def test_bundle_methods_reject_bad_input(mesh):
         tb.interpolate(np.array([0]), np.ones((1, 3)), np.ones((5, 2)))
     with pytest.raises(ValueError):
         tb.interpolate(np.array([len(mesh.F)]), np.ones((1, 3)), np.ones((tb.numSpaces, 2)))
+
+
+def open_tube(ear):
+    #open cylinder; with ear=True one more triangle hangs below the rim edge 3-4, so its new vertex lies in that triangle only
+    n, rings = 8, 3
+    theta = 2*np.pi*np.arange(n)/n
+    V = np.vstack([np.column_stack([np.cos(theta), np.sin(theta), np.full(n, 0.5*r)]) for r in range(rings)])
+    F = []
+    for r in range(rings-1):
+        for i in range(n):
+            a, b, c, d = r*n+i, r*n+(i+1)%n, (r+1)*n+i, (r+1)*n+(i+1)%n
+            F += [[a, b, d], [a, d, c]]
+    if ear:
+        t = 0.5*(theta[3]+theta[4])
+        V = np.vstack([V, [1.1*np.cos(t), 1.1*np.sin(t), -1.0]])
+        F.append([len(V)-1, 4, 3])
+    return dr.TriMesh(V, np.array(F))
+
+
+@pytest.mark.parametrize("ear", [False, True])
+def test_face_bundle_cycle_curvatures_obey_gauss_bonnet_on_boundary_loops(ear):
+    tubeMesh = open_tube(ear)
+    tb = dr.PCFaceTangentBundle(tubeMesh)
+    V, F = tubeMesh.V, tubeMesh.F
+    angleSums = np.zeros(len(V))
+    for i in range(3):
+        e1, e2 = V[F[:, (i+1)%3]]-V[F[:, i]], V[F[:, (i+2)%3]]-V[F[:, i]]
+        cosAngle = np.einsum("fx,fx->f", e1, e2)/np.linalg.norm(e1, axis=1)/np.linalg.norm(e2, axis=1)
+        angleSums += np.bincount(F[:, i], np.arccos(np.clip(cosAngle, -1, 1)), len(V))
+    for loop in tubeMesh.boundaryLoops:
+        cycle = tb.local2Cycle[loop[0]]
+        assert tb.cycleCurvatures[cycle] == pytest.approx(np.sum(np.pi-angleSums[loop]), abs=1e-10)
+    assert np.sum(tb.cycleCurvatures) == pytest.approx(2*np.pi*tubeMesh.eulerChar, abs=1e-10)
+
+
+@pytest.mark.parametrize("ear", [False, True])
+def test_face_field_indices_sum_to_euler_characteristic_with_boundary_loops(ear):
+    N = 4
+    tubeMesh = open_tube(ear)
+    tb = dr.PCFaceTangentBundle(tubeMesh)
+    F = tubeMesh.F
+    rawField = dr.power_to_raw(dr.power_field(tb, np.array([0]), np.array([tubeMesh.V[F[0, 1]]-tubeMesh.V[F[0, 0]]]),
+                                              np.array([-1.0]), N, True), N)
+    dr.principal_matching(rawField)
+    indices = dict(zip(rawField.singLocalCycles.tolist(), rawField.singIndices.tolist()))
+    onLoop = {v for loop in tubeMesh.boundaryLoops for v in loop}
+    total = sum(s for v, s in indices.items() if v not in onLoop)
+    total += sum(indices.get(int(loop[0]), 0) for loop in tubeMesh.boundaryLoops)
+    assert total == N*tubeMesh.eulerChar

@@ -284,7 +284,21 @@ inline void dual_cycles(const TriMesh& mesh,
         for (set<int>::iterator si=cornerSets[i].begin();si!=cornerSets[i].end();si++)
             cycleCurvature(i)-=allAngles(*si);
     }
-    
+
+    //boundary-loop cycles: the sum of pi minus the corner angles over the loop's vertices. Gathering corners through the
+    //cycle's inner edges misses a boundary vertex in a single triangle, whose only inner edge joins two vertices of the same loop.
+    VectorXd vertexAngleSum=VectorXd::Zero(mesh.V.rows());
+    for (int i=0;i<mesh.F.rows();i++)
+        for (int j=0;j<3;j++)
+            vertexAngleSum(mesh.F(i,j))+=allAngles(3*i+j);
+
+    for (int i=0;i<mesh.boundaryLoops.size();i++){
+        int cycle=vertex2cycle(mesh.boundaryLoops[i][0]);
+        cycleCurvature(cycle)=0.0;
+        for (int j=0;j<mesh.boundaryLoops[i].size();j++)
+            cycleCurvature(cycle)+=std::numbers::pi-vertexAngleSum(mesh.boundaryLoops[i][j]);
+    }
+
 }
 }
 
